@@ -1,58 +1,62 @@
 # Clauled
 
-A small desk gadget built on an ESP32-C3 with an OLED screen that shows your Claude subscription usage in real time. It reads straight from the Anthropic API response headers, the same numbers behind the usage page on claude.ai.
+**Tiếng Việt (mặc định)** | [English](README.en.md)
 
-## Why
+Thiết bị để bàn dùng ESP32-C3 và màn hình OLED để hiển thị mức sử dụng gói Claude theo thời gian thực. Dữ liệu được đọc trực tiếp từ các header phản hồi API của Anthropic, tương ứng với thông tin trên trang mức sử dụng của claude.ai.
 
-The claude.ai usage page is fine, but you have to go look at it. I wanted a thing on my desk that just shows me at a glance how much headroom I have left. So now there is a little screen that updates every minute and I never have to think about it.
+**Mặc định dùng màn hình SSD1306 128×64.** Firmware vẫn hỗ trợ SH1106; cả hai dùng cùng chân I²C: SDA GPIO 4, SCL GPIO 5.
 
-## What you need
+## Mục đích
 
-- ESP32-C3 Mini (also sold as ESP32-C3 SuperMini)
-- SH1106 OLED, 128x64 pixels, I2C. These are the common ones with the blue and yellow split screen. Important: it needs to be the SH1106 controller, not the SSD1306. They look the same from the outside but need different drivers.
-- Four jumper wires
-- USB-C cable
-- A Claude subscription (Pro, Max, Team, or Enterprise)
+Thay vì phải mở trang claude.ai để kiểm tra hạn mức, bạn có thể nhìn màn hình trên bàn để biết mức sử dụng hiện tại. Thiết bị mặc định cập nhật mỗi phút.
 
-## Wiring
+## Phần cứng cần có
 
-| OLED pin | ESP32-C3 pin |
-|----------|--------------|
-| GND      | GND          |
-| VCC      | 3.3V         |
-| SDA      | GPIO 4       |
-| SCL      | GPIO 5       |
+- ESP32-C3 Mini, còn được bán với tên ESP32-C3 SuperMini.
+- OLED SSD1306 128×64, I²C tại địa chỉ `0x3C` (mặc định), hoặc SH1106 128×64 với cùng địa chỉ. Chọn bản firmware đúng bộ điều khiển.
+- Bốn dây nối.
+- Cáp USB-C.
+- Gói Claude Pro, Max, Team hoặc Enterprise.
 
-## Getting your token
+## Đấu dây
 
-The device authenticates using a Claude Code OAuth token. To get one:
+| Chân OLED | Chân ESP32-C3 |
+|-----------|---------------|
+| GND       | GND           |
+| VCC       | 3.3V          |
+| SDA       | GPIO 4        |
+| SCL       | GPIO 5        |
 
-1. Install Claude Code if you do not have it yet: `npm install -g @anthropic-ai/claude-code`
-2. Run `claude setup-token` in a terminal
-3. Log in through the browser when it opens
-4. Copy the token it prints to your terminal
+SSD1306 và SH1106 dùng chung cách đấu dây này, không cần chân reset riêng.
 
-The token starts with `sk-ant-oat01-` and stays valid for a year. Copy it the moment you see it because it is not saved anywhere you can retrieve it from later.
+## Lấy token
 
-Requires a Claude Pro, Max, Team, or Enterprise subscription.
+Thiết bị xác thực bằng OAuth token của Claude Code:
 
-## Setup
+1. Cài Claude Code nếu chưa có: `npm install -g @anthropic-ai/claude-code`.
+2. Chạy `claude setup-token` trong terminal.
+3. Đăng nhập trong trình duyệt được mở ra.
+4. Sao chép token xuất hiện trong terminal.
 
-Two options. Pick whichever suits you.
+Token có tiền tố `sk-ant-oat01-`. Hãy lưu lại ngay khi được hiển thị để sử dụng khi cấu hình thiết bị. Cần có gói Claude Pro, Max, Team hoặc Enterprise.
 
-### Option A: no coding needed
+## Cấu hình
 
-1. Flash the firmware (see the Flashing section below)
-2. On first boot the device creates a WiFi network called `ClaudeMonitor`. Connect to it from your phone or laptop.
-3. Open `192.168.4.1` in your browser
-4. Enter your home WiFi name and password, then paste your token
-5. Hit save. The device reboots, connects to your network, and starts showing usage.
+Có thể nhập WiFi và token qua trình duyệt hoặc điền sẵn trong mã nguồn. Khi tự biên dịch firmware, cả hai cách đều yêu cầu điền `OAUTH_CLIENT_ID` trước khi build.
 
-The config page stays available at the device IP address shown in the footer of the screen, so you can always go back and change things.
+### Cách A: nhập WiFi và token qua trình duyệt
 
-### Option B: hardcode everything before flashing
+1. Nạp firmware và trang cấu hình theo hướng dẫn bên dưới.
+2. Khi khởi động lần đầu, thiết bị tạo mạng WiFi `ClaudeMonitor`. Kết nối điện thoại hoặc máy tính vào mạng này.
+3. Mở `192.168.4.1` trong trình duyệt.
+4. Nhập tên WiFi, mật khẩu và token Claude.
+5. Nhấn Save. Thiết bị khởi động lại, kết nối WiFi và bắt đầu hiển thị mức sử dụng.
 
-Open `src/main.cpp` and fill in the values near the top:
+Sau đó, bạn vẫn có thể thay đổi cấu hình bằng cách mở địa chỉ IP hiển thị ở chân màn hình OLED.
+
+### Cách B: điền sẵn trong mã nguồn
+
+Mở `src/main.cpp` và điền các giá trị gần đầu tệp:
 
 ```cpp
 #define WIFI_SSID       "MyHomeNetwork"
@@ -61,9 +65,9 @@ Open `src/main.cpp` and fill in the values near the top:
 #define OAUTH_CLIENT_ID "9d1c250a-..."
 ```
 
-The WiFi pair is what matters for skipping the portal. If both SSID and password are set, the device connects straight to your network on boot. The token can be left blank and added later through the browser. If the screen says "Add your token" after connecting, that is what it is waiting for.
+Khi cả tên WiFi và mật khẩu đã được điền, thiết bị kết nối trực tiếp vào mạng khi khởi động. Có thể để trống token rồi nhập qua trình duyệt. Nếu màn hình hiện "Add your token", thiết bị đang chờ bạn nhập token.
 
-To get the `OAUTH_CLIENT_ID`, run this in a terminal on any machine that has Claude Code installed:
+Để lấy `OAUTH_CLIENT_ID`, chạy lệnh sau trên máy đã cài Claude Code:
 
 ```bash
 node -e "
@@ -75,109 +79,128 @@ console.log(id || 'not found');
 "
 ```
 
-This is the Claude Code application ID, not yours. Every installation has the same value. It is not a secret, but Anthropic can change it between versions so extracting it from your own binary keeps things in sync. The build will refuse to compile if you leave it blank.
+Đây là ID ứng dụng Claude Code, không phải ID tài khoản của bạn. Giá trị này không phải bí mật và có thể thay đổi giữa các phiên bản. Quá trình biên dịch sẽ báo lỗi nếu bạn để trống `OAUTH_CLIENT_ID`.
 
-Leave the WiFi fields blank and it falls back to the portal, so both options work from the same build.
+Để trống thông tin WiFi nếu muốn thiết bị mở trang thiết lập khi khởi động lần đầu.
 
 > [!WARNING]
-> If the token is hardcoded it is stored as plain text in the firmware binary. Fine for your own device, but do not share the compiled binary with anyone else.
+> Nếu điền token trực tiếp vào mã nguồn, token sẽ được lưu dưới dạng văn bản thuần trong firmware. Không chia sẻ bản firmware có chứa token của bạn.
 
-## Flashing
+## Biên dịch và nạp firmware
 
-This is a PlatformIO project. Open it in VS Code with the PlatformIO extension, or run these commands from a terminal:
+Đây là dự án PlatformIO. Mở bằng VS Code có cài tiện ích PlatformIO hoặc dùng terminal.
 
+### SSD1306 — mặc định
+
+Môi trường mặc định là `esp32-c3-mini-ssd1306`. Không cần thêm `-e`:
+
+```bash
+pio run                    # biên dịch firmware SSD1306
+pio run --target erase     # xóa flash khi nạp lần đầu
+pio run --target uploadfs  # nạp trang cấu hình web
+pio run --target upload    # nạp firmware SSD1306
+pio device monitor         # xem log serial, tùy chọn
 ```
-platformio.exe run --target erase       # wipe the flash clean
-platformio.exe run --target uploadfs    # upload the config web page
-platformio.exe run --target upload      # upload the firmware
-platformio.exe device monitor           # watch serial output (optional)
+
+### SH1106 — tùy chọn
+
+Chọn môi trường `esp32-c3-mini` trong PlatformIO hoặc chỉ định bằng `-e`:
+
+```bash
+pio run -e esp32-c3-mini                    # biên dịch firmware SH1106
+pio run -e esp32-c3-mini --target erase     # xóa flash khi nạp lần đầu
+pio run -e esp32-c3-mini --target uploadfs  # nạp trang cấu hình web
+pio run -e esp32-c3-mini --target upload    # nạp firmware SH1106
 ```
 
-The erase step is worth doing the first time, or any time the device behaves unexpectedly. The device stores its settings in flash, and a leftover file from a previous flash can quietly override your compile-time credentials. If it keeps booting into setup mode when it should not, erase and reflash.
+Trên Windows, có thể thay `pio` bằng `platformio.exe`. Điền `OAUTH_CLIENT_ID` trước khi biên dịch. Cả hai bản đều giữ SDA GPIO 4 và SCL GPIO 5; bộ điều khiển được chọn lúc biên dịch.
 
-Run `uploadfs` at least once so the config page lands on the device. After that, `upload` is enough unless you change the page.
+Lệnh `erase` xóa các thiết lập đã lưu. Nên dùng khi nạp lần đầu hoặc khi cấu hình cũ gây lỗi. Cần chạy `uploadfs` ít nhất một lần để nạp trang web; về sau chỉ cần `upload` nếu không thay đổi trang web.
 
-If the upload fails with a chip mismatch, check your board is set to `esp32-c3-devkitm-1` in PlatformIO.
+Nếu báo sai loại chip, kiểm tra board trong PlatformIO là `esp32-c3-devkitm-1`.
 
-## What shows on the screen
+## Nội dung trên màn hình
 
-The screen always shows two bar pages and cycles through them automatically. You can also flip manually with the BOOT button on the board.
+Thiết bị tự chuyển giữa hai trang thanh mức sử dụng. Có thể nhấn nút BOOT để chuyển trang thủ công.
 
-```
+```text
 Current session          16%
 ####........................
        Resets in 1h 21m
 ```
 
-Title on the left, percentage on the right, bar fills as usage climbs, and the reset countdown sits centered underneath. The footer shows the next poll countdown on the left and the device IP on the right.
+Tiêu đề nằm bên trái, phần trăm bên phải, thanh mức sử dụng ở dưới và thời gian còn lại đến khi đặt lại hạn mức ở giữa. Chân màn hình hiển thị thời gian đến lần cập nhật tiếp theo và địa chỉ IP thiết bị.
 
-The two main pages are always on:
+Hai trang chính luôn được bật:
 
-- Current session (the 5 hour rolling window)
-- Weekly, all models (7 day window)
+- Current session: cửa sổ sử dụng 5 giờ.
+- Weekly, all models: cửa sổ sử dụng 7 ngày cho tất cả mô hình.
 
-If your plan does not return a usage percentage for a window, the bar shows the reset time instead so you still get something useful.
+Nếu API không trả về phần trăm cho một cửa sổ, thiết bị vẫn hiển thị thời gian đặt lại hạn mức nếu có.
 
-## Config page
+## Trang cấu hình
 
-Once the device is on your network, open its IP address in any browser. The page is mobile-friendly and works from your phone.
+Sau khi thiết bị kết nối WiFi, mở địa chỉ IP của thiết bị trong trình duyệt. Trang web hỗ trợ sử dụng trên điện thoại. Tên các nút bên dưới giữ nguyên như trên giao diện.
 
-### Usage
+### Usage — mức sử dụng
 
-![Usage section](docs/config-usage.png)
+![Mức sử dụng](docs/config-usage.png)
 
-At the top of the page you see live usage for both windows. Current session on the left, weekly all models on the right. The percentage and bar update every time you hit Refresh or Poll now. The reset time shows how long until that window resets.
+Hiển thị phiên hiện tại bên trái và mức sử dụng tuần bên phải. Phần trăm và thanh mức sử dụng cập nhật khi nhấn Refresh hoặc Poll now. Thời gian đặt lại cho biết còn bao lâu đến khi cửa sổ đó được đặt lại.
 
 ### WiFi
 
-![WiFi section](docs/config-wifi.png)
+![Cấu hình WiFi](docs/config-wifi.png)
 
-Enter your home network name and password here. The SSID field pre-fills with the currently saved network. Leave the password blank to keep the existing one. Saving a new WiFi network reboots the device immediately.
+Nhập tên mạng và mật khẩu WiFi. Ô SSID hiển thị tên mạng đã lưu. Để trống mật khẩu nếu muốn giữ mật khẩu hiện tại. Lưu thông tin WiFi mới sẽ khiến thiết bị khởi động lại ngay.
 
 ### Claude OAuth token
 
-![OAuth section](docs/config-oauth.png)
+![Cấu hình OAuth](docs/config-oauth.png)
 
-Paste your `sk-ant-oat01-` token in the access token field. Once saved, the field shows "access token saved" in green so you can confirm it landed. Leave it blank when saving other settings to keep the existing token. The refresh token is optional and only needed if you want the device to renew the access token automatically when it expires.
+Dán token `sk-ant-oat01-` vào ô access token. Sau khi lưu, dòng "access token saved" màu xanh xác nhận token đã được lưu. Để trống ô này khi lưu các thiết lập khác để giữ token hiện tại. Refresh token là tùy chọn, dùng khi muốn thiết bị tự làm mới access token khi hết hạn.
 
-### Polling and display
+### Polling and display — chu kỳ cập nhật và hiển thị
 
-![Polling section](docs/config-polling.png)
+![Chu kỳ cập nhật](docs/config-polling.png)
 
-Poll interval controls how often the device calls the API. Every 60 seconds is the default and costs one minimal API call per minute. Page cycle time controls how quickly the OLED flips between pages. Set it to Manual if you prefer to use the BOOT button yourself.
+Poll interval quy định khoảng thời gian giữa các lần gọi API, mặc định là 60 giây. Page cycle time quy định thời gian chuyển trang OLED. Chọn Manual nếu muốn tự chuyển bằng nút BOOT.
 
-### Show on screen
+### Show on screen — nội dung hiển thị
 
-![Show on screen section](docs/config-screen.png)
+![Nội dung hiển thị](docs/config-screen.png)
 
-Weekly Sonnet only is for Max plan users who have a separate Sonnet bucket. Device uptime shows how long the device has been running since its last boot. Both are off by default.
+Weekly Sonnet only dành cho người dùng gói Max có hạn mức Sonnet riêng. Device uptime hiển thị thời gian thiết bị đã chạy từ lần khởi động gần nhất. Cả hai tùy chọn đều tắt mặc định.
 
-### Actions
+### Actions — thao tác
 
-![Actions section](docs/config-actions.png)
+![Các thao tác](docs/config-actions.png)
 
-Poll now fires an immediate API call and refreshes the usage display. Refresh reloads the status from the device without polling the API again. Save settings writes your changes to flash. Factory reset wipes everything and returns the device to first-boot setup mode.
+- Poll now: gọi API ngay và cập nhật màn hình.
+- Refresh: tải lại trạng thái từ thiết bị, không gọi API mới.
+- Save settings: lưu cấu hình vào flash.
+- Factory reset: xóa cấu hình và đưa thiết bị về chế độ thiết lập ban đầu.
 
-## Troubleshooting
+## Xử lý sự cố
 
-**Garbage or noise on screen.** Almost always an SSD1306 module, not an SH1106. This firmware is written for the SH1106. If you are sure you have an SH1106 and still see noise, try lowering the I2C clock speed by changing `Wire.setClock(400000)` to `Wire.setClock(100000)` in `src/main.cpp`.
+**Màn hình nhiễu hoặc hiển thị sai.** Kiểm tra bản firmware khớp bộ điều khiển: `esp32-c3-mini-ssd1306` cho SSD1306 (mặc định), `esp32-c3-mini` cho SH1106. Hai loại có thể trông giống nhau nhưng cần driver khác nhau. Kiểm tra màn hình là 128×64 và các dây nối chắc chắn.
 
-**Screen stays blank.** Flash an I2C scanner sketch and confirm the display responds at `0x3C`. Check VCC is on 3.3V and that SDA and SCL are not swapped.
+**Màn hình không sáng.** Dùng chương trình quét I²C để xác nhận địa chỉ `0x3C`. Kiểm tra VCC nối 3.3V, SDA nối GPIO 4 và SCL nối GPIO 5.
 
-**Keeps going back to setup mode.** Both SSID and password need to be present. Check the serial monitor on boot for `[cfg] configured=yes`. If it says no, the WiFi details are not sticking. Run the erase step first and try again.
+**Thiết bị liên tục vào chế độ thiết lập.** Cần lưu cả tên WiFi và mật khẩu. Kiểm tra log `[cfg] configured=yes`. Nếu là `no`, thông tin WiFi chưa được lưu đúng. Có thể xóa flash rồi nạp lại.
 
-**Screen says "Add your token".** WiFi is working but no token is set. Open the device IP in a browser and paste your `sk-ant-oat01-` token into the config page.
+**Màn hình hiện "Add your token".** WiFi đã kết nối nhưng chưa có token. Mở địa chỉ IP của thiết bị và nhập token `sk-ant-oat01-`.
 
-**Bars show dashes instead of numbers.** The token is not working. Open the serial monitor and look for `[poll] 5h=.. 7d=..`. If you see 401 errors, the token is wrong or expired and needs replacing.
+**Thanh mức sử dụng hiện dấu gạch ngang.** Kiểm tra token và log `[poll] 5h=.. 7d=..`. Nếu có lỗi 401, token có thể không hợp lệ hoặc đã hết hạn và cần thay mới.
 
-**Reset countdown shows dashes.** The device syncs time over NTP when it connects to WiFi. If your network blocks NTP the countdown will not work, but the bars still show whatever data the API returns.
+**Thời gian đặt lại hiện dấu gạch ngang.** Thiết bị cần đồng bộ giờ qua NTP sau khi kết nối WiFi. Nếu mạng chặn NTP, phần đếm ngược không hoạt động, nhưng thanh mức sử dụng vẫn hiển thị dữ liệu API trả về.
 
-**Save button spins forever when entering WiFi credentials.** When you save new WiFi details from the setup portal, the device reboots and joins your home network. The `ClaudeMonitor` network disappears with it, so the browser never gets a response back. The page handles this and shows "Saved, reconnecting". Reconnect your device to your home WiFi and open the IP shown on the OLED.
+**Nút Save quay mãi khi nhập WiFi.** Sau khi lưu WiFi mới, thiết bị khởi động lại và mạng `ClaudeMonitor` biến mất. Trang web sẽ hiện "Saved, reconnecting". Kết nối lại điện thoại hoặc máy tính vào WiFi nhà bạn rồi mở địa chỉ IP hiển thị trên OLED.
 
-## A note on the API
+## Về API
 
-This reads Anthropic's own usage headers from normal API responses. No scraping, no reverse engineering, no workarounds. Just numbers Anthropic already sends back on every request, shown somewhere more convenient.
+Thiết bị đọc các header mức sử dụng do Anthropic trả về trong phản hồi API thông thường và hiển thị chúng trên OLED. Không cần thu thập dữ liệu từ giao diện trang web.
 
-## License
+## Giấy phép
 
 MIT.
